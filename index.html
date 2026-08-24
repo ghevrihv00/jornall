@@ -1,0 +1,1806 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0d12;
+            --panel: #12161d;
+            --panel-2: #171c24;
+            --panel-3: #0d1015;
+            --border: #232a35;
+            --border-soft: #1a2029;
+            --text: #e8ecf1;
+            --text-dim: #8b96a8;
+            --text-faint: #55606e;
+            --amber: #d4a017;
+            --amber-bright: #f0b92e;
+            --amber-soft: rgba(212, 160, 23, 0.14);
+            --win: #00c853;
+            --win-soft: rgba(0, 200, 83, 0.12);
+            --loss: #ff4757;
+            --loss-soft: rgba(255, 71, 87, 0.12);
+        }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            background:
+                repeating-linear-gradient(
+                    0deg,
+                    rgba(212, 160, 23, 0.025) 0px,
+                    rgba(212, 160, 23, 0.025) 1px,
+                    transparent 1px,
+                    transparent 32px
+                ),
+                repeating-linear-gradient(
+                    90deg,
+                    rgba(212, 160, 23, 0.025) 0px,
+                    rgba(212, 160, 23, 0.025) 1px,
+                    transparent 1px,
+                    transparent 32px
+                ),
+                radial-gradient(900px 420px at 50% -8%, rgba(212, 160, 23, 0.08), transparent),
+                var(--bg);
+            font-family: 'Vazirmatn', sans-serif;
+            color: var(--text);
+            padding: 40px 16px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+            direction: ltr;
+            unicode-bidi: isolate;
+        }
+        .card {
+            max-width: 560px;
+            width: 100%;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 28px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+        }
+
+        /* ---------- Header ---------- */
+        .eyebrow {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            letter-spacing: 3px;
+            color: var(--amber);
+            text-transform: uppercase;
+            direction: ltr;
+            text-align: left;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 700;
+        }
+        .eyebrow::before {
+            content: "";
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--amber);
+            box-shadow: 0 0 8px var(--amber);
+            animation: pulse-dot 2.4s ease-in-out infinite;
+        }
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.35; }
+        }
+        h2 {
+            font-size: 22px;
+            font-weight: 800;
+            margin-bottom: 18px;
+            color: var(--text);
+            letter-spacing: -0.2px;
+        }
+
+        /* ---------- Ticker (signature element) ---------- */
+        .ticker {
+            position: relative;
+            background: var(--panel-3);
+            border: 1px solid var(--border-soft);
+            border-radius: 10px;
+            padding: 14px 6px;
+            margin-bottom: 22px;
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 4px;
+            overflow: hidden;
+        }
+        .ticker::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: repeating-linear-gradient(
+                180deg,
+                rgba(212, 160, 23, 0.04) 0px,
+                rgba(212, 160, 23, 0.04) 1px,
+                transparent 1px,
+                transparent 3px
+            );
+            pointer-events: none;
+        }
+        .ticker-item {
+            text-align: center;
+            padding: 2px 2px;
+            position: relative;
+        }
+        .ticker-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 17px;
+            font-weight: 700;
+            line-height: 1.2;
+            color: var(--amber-bright);
+            text-shadow: 0 0 12px rgba(240, 185, 46, 0.35);
+        }
+        .ticker-label {
+            font-size: 9.5px;
+            color: var(--text-faint);
+            margin-top: 5px;
+            font-weight: 600;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .ticker-value.stat-positive { color: var(--win); text-shadow: 0 0 12px rgba(0, 200, 83, 0.3); }
+        .ticker-value.stat-negative { color: var(--loss); text-shadow: 0 0 12px rgba(255, 71, 87, 0.3); }
+
+        /* ---------- Inputs ---------- */
+        label {
+            display: block;
+            font-size: 12.5px;
+            color: var(--text-dim);
+            margin: 14px 0 6px;
+            font-weight: 500;
+        }
+        input,
+        select {
+            width: 100%;
+            padding: 12px 14px;
+            border-radius: 9px;
+            background: var(--panel-2);
+            color: var(--text);
+            border: 1px solid var(--border);
+            font-family: inherit;
+            font-size: 14px;
+            transition: all 0.15s ease;
+        }
+        input:focus-visible,
+        select:focus-visible,
+        .cb:focus-visible {
+            border-color: var(--amber);
+            outline: none;
+            background: var(--panel-3);
+            box-shadow: 0 0 0 4px var(--amber-soft);
+        }
+        input#symbol,
+        input#riskReward {
+            font-family: 'JetBrains Mono', monospace;
+            direction: ltr;
+            text-align: right;
+            font-weight: 500;
+        }
+        input[type="date"],
+        input[type="time"] {
+            direction: ltr;
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+        .row-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 14px;
+        }
+        .section-title {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            font-weight: 700;
+            margin: 26px 0 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-dim);
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+        }
+        .section-title::before {
+            content: "";
+            width: 8px;
+            height: 8px;
+            background: var(--amber);
+            flex-shrink: 0;
+        }
+        .section-title::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: var(--border-soft);
+        }
+
+        .image-box {
+            background: var(--panel-2);
+            border: 1px solid var(--border-soft);
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 12px;
+        }
+        .image-preview {
+            max-width: 100%;
+            max-height: 220px;
+            margin-top: 10px;
+            border-radius: 10px;
+            display: none;
+        }
+
+        /* ---------- Trade card images (journal) ---------- */
+        .trade-images {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 12px;
+        }
+        .trade-images.single {
+            grid-template-columns: 1fr;
+        }
+        .trade-image-item {
+            background: var(--panel-3);
+            border: 1px solid var(--border-soft);
+            border-radius: 9px;
+            padding: 8px;
+        }
+        .trade-image-item .img-label {
+            font-size: 10.5px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            color: var(--text-faint);
+            text-transform: uppercase;
+            font-family: 'JetBrains Mono', monospace;
+            margin-bottom: 6px;
+            display: block;
+        }
+        .trade-image-item img {
+            width: 100%;
+            max-height: 160px;
+            object-fit: cover;
+            border-radius: 7px;
+            display: block;
+            cursor: zoom-in;
+            transition: opacity 0.15s ease;
+        }
+        .trade-image-item img:hover {
+            opacity: 0.85;
+        }
+
+        /* ---------- Lightbox ---------- */
+        .lightbox-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(5, 6, 9, 0.9);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 24px;
+            cursor: zoom-out;
+        }
+        .lightbox-overlay.open {
+            display: flex;
+        }
+        .lightbox-overlay img {
+            max-width: 100%;
+            max-height: 90vh;
+            border-radius: 10px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+            cursor: default;
+        }
+        .lightbox-close {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 1px solid var(--border);
+            background: var(--panel-2);
+            color: var(--text);
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        .lightbox-close:hover {
+            border-color: var(--loss);
+            color: var(--loss);
+        }
+        .paste-zone {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            gap: 8px;
+            min-height: 64px;
+            padding: 14px 40px 14px 14px;
+            border: 1.5px dashed var(--border);
+            border-radius: 10px;
+            background: var(--panel-3);
+            color: var(--text-faint);
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            outline: none;
+        }
+        .paste-zone:hover {
+            border-color: var(--text-dim);
+        }
+        .paste-zone:focus-visible,
+        .paste-zone.drag-over {
+            border-color: var(--amber);
+            background: var(--panel-2);
+            box-shadow: 0 0 0 4px var(--amber-soft);
+            color: var(--text);
+        }
+        .paste-zone.has-image {
+            border-style: solid;
+            border-color: var(--win);
+            color: var(--text);
+        }
+        .paste-zone-text {
+            line-height: 1.6;
+        }
+        .clear-image-btn {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 1px solid var(--border);
+            background: var(--panel-2);
+            color: var(--text-dim);
+            font-size: 13px;
+            line-height: 1;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        .clear-image-btn:hover {
+            border-color: var(--loss);
+            color: var(--loss);
+        }
+        .image-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .image-action-btn {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 9px 10px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--panel-2);
+            color: var(--text-dim);
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .image-action-btn:hover {
+            border-color: var(--amber);
+            color: var(--text);
+            background: var(--panel-3);
+        }
+        .image-action-btn:active {
+            transform: scale(0.98);
+        }
+        .visually-hidden {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        /* ---------- Checklist (Trading Journal style) ---------- */
+        .checklist-card {
+            margin: 26px 0 12px;
+            background: linear-gradient(180deg, #111827 0%, #0b111a 100%);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 18px;
+            padding: 18px 18px 14px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+        }
+        .checklist-card-header {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin-bottom: 14px;
+        }
+        .checklist-title-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .checklist-status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #22c55e;
+            box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18), 0 0 10px rgba(34, 197, 94, 0.55);
+            flex-shrink: 0;
+            animation: chkPulse 2.4s ease-in-out infinite;
+        }
+        @keyframes chkPulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.55; }
+        }
+        .checklist-title {
+            font-size: 14.5px;
+            font-weight: 700;
+            color: #f1f5f9;
+            margin: 0;
+        }
+        .checklist-subtitle {
+            font-size: 12px;
+            color: #94a3b8;
+            margin: 0;
+        }
+        .checklist-grid {
+            display: flex;
+            flex-direction: column;
+        }
+        .check-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 4px;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            cursor: default;
+            transition: background 0.15s ease;
+        }
+        .check-item:last-child {
+            border-bottom: none;
+        }
+        .check-item:hover {
+            background: rgba(255,255,255,0.02);
+        }
+        /* right-most: status toggle */
+        .status-toggle {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #1e293b;
+            border: 1px solid rgba(255,255,255,0.1);
+            color: transparent;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 700;
+            flex-shrink: 0;
+            transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+        }
+        .status-toggle::after {
+            content: "✓";
+        }
+        .check-item:has(input[id$="y"]:checked) .status-toggle {
+            background: #22c55e;
+            border-color: #22c55e;
+            color: #0b111a;
+            box-shadow: 0 0 10px rgba(34, 197, 94, 0.45);
+        }
+        .check-label {
+            font-size: 12.5px;
+            color: #f1f5f9;
+            flex: 1;
+            line-height: 1.5;
+        }
+        .check-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 9px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+        .check-icon.icon-blue { background: rgba(59, 130, 246, 0.14); }
+        .check-icon.icon-purple { background: rgba(168, 85, 247, 0.14); }
+        .check-icon.icon-yellow { background: rgba(234, 179, 8, 0.14); }
+        .check-icon.icon-teal { background: rgba(20, 184, 166, 0.14); }
+        .check-icon.icon-pink { background: rgba(236, 72, 153, 0.14); }
+        .check-options {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+        .opt {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .opt input {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            margin: 0;
+            cursor: pointer;
+        }
+        .opt span {
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 11.5px;
+            font-weight: 600;
+            border: 1px solid rgba(255,255,255,0.08);
+            background: rgba(255,255,255,0.03);
+            color: #94a3b8;
+            transition: all 0.15s ease;
+            white-space: nowrap;
+        }
+        .opt-yes:has(input:checked) span {
+            background: rgba(34, 197, 94, 0.16);
+            border-color: #22c55e;
+            color: #22c55e;
+            box-shadow: 0 0 8px rgba(34, 197, 94, 0.3);
+        }
+        .opt-no:has(input:checked) span {
+            background: rgba(239, 68, 68, 0.16);
+            border-color: #ef4444;
+            color: #ef4444;
+            box-shadow: 0 0 8px rgba(239, 68, 68, 0.3);
+        }
+        .opt:hover span {
+            border-color: rgba(255,255,255,0.2);
+        }
+        .checklist-evidence {
+            margin-top: 12px;
+            font-size: 11px;
+            color: #94a3b8;
+        }
+        .checklist-riskreward {
+            margin-top: 16px;
+            padding-top: 14px;
+            border-top: 1px solid rgba(255,255,255,0.08);
+        }
+        .checklist-riskreward label {
+            display: block;
+            font-size: 11.5px;
+            color: #94a3b8;
+            margin-bottom: 8px;
+        }
+        .checklist-riskreward input {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.08);
+            background: rgba(255,255,255,0.03);
+            color: #f1f5f9;
+            font-family: 'JetBrains Mono', monospace;
+            direction: ltr;
+            text-align: right;
+            font-weight: 500;
+            font-size: 13px;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .checklist-riskreward input:focus-visible {
+            outline: none;
+            border-color: #22c55e;
+            box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.14);
+        }
+        .cb {
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--text-faint);
+            border-radius: 5px;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: all 0.15s;
+            position: relative;
+            background: var(--panel-3);
+        }
+        .cb:checked {
+            background: var(--amber);
+            border-color: var(--amber);
+        }
+        .cb:checked:after {
+            content: "✓";
+            color: #14181f;
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 12px;
+        }
+
+        /* ---------- Result (radio) ---------- */
+        .result-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .result-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--panel-2);
+            padding: 12px 16px;
+            border-radius: 10px;
+            border: 1px solid var(--border-soft);
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .result-item:hover {
+            border-color: var(--border);
+        }
+        .result-item .emoji {
+            font-size: 18px;
+        }
+        .result-item .label {
+            font-size: 14px;
+            color: var(--text-dim);
+            flex: 1;
+            font-weight: 500;
+        }
+        .radio {
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--text-faint);
+            border-radius: 50%;
+            cursor: pointer;
+            flex-shrink: 0;
+            position: relative;
+            transition: all 0.15s;
+            background: var(--panel-3);
+        }
+        .radio:checked::after {
+            content: "";
+            position: absolute;
+            inset: 4px;
+            border-radius: 50%;
+        }
+        #resultStop:checked {
+            border-color: var(--loss);
+        }
+        #resultStop:checked::after {
+            background: var(--loss);
+        }
+        #resultTp:checked {
+            border-color: var(--win);
+        }
+        #resultTp:checked::after {
+            background: var(--win);
+        }
+        .result-item:has(.radio:checked) {
+            background: var(--panel-3);
+            border-color: var(--border);
+        }
+
+        /* ---------- Buttons ---------- */
+        button {
+            width: 100%;
+            margin-top: 14px;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            font-size: 14.5px;
+            font-weight: 700;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        button:focus-visible {
+            outline: 2px solid var(--amber);
+            outline-offset: 2px;
+        }
+        .btn-primary {
+            background: var(--amber);
+            color: #14181f;
+            box-shadow: 0 4px 16px rgba(212, 160, 23, 0.28);
+        }
+        .btn-primary:hover {
+            background: var(--amber-bright);
+            transform: translateY(-1px);
+        }
+        .btn-secondary {
+            background: var(--panel-2);
+            color: var(--text-dim);
+            border: 1px solid var(--border);
+        }
+        .btn-secondary:hover {
+            border-color: var(--amber);
+            color: var(--text);
+            background: var(--amber-soft);
+        }
+        .btn-danger {
+            background: transparent;
+            color: var(--loss);
+            font-size: 13px;
+            padding: 11px;
+            border: 1px solid rgba(255, 71, 87, 0.2);
+        }
+        .btn-danger:hover {
+            background: var(--loss-soft);
+            border-color: var(--loss);
+        }
+        .btn-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .btn-row button {
+            margin-top: 0;
+        }
+
+        /* ---------- Trade list ---------- */
+        .trade-list {
+            margin-top: 24px;
+            border-top: 1px solid var(--border-soft);
+            padding-top: 20px;
+            max-height: 450px;
+            overflow-y: auto;
+        }
+        .trade-list::-webkit-scrollbar {
+            width: 6px;
+        }
+        .trade-list::-webkit-scrollbar-track {
+            background: var(--panel-3);
+            border-radius: 10px;
+        }
+        .trade-list::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 10px;
+        }
+
+        .trade-item {
+            background: var(--panel-2);
+            padding: 16px 16px 16px 16px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            border: 1px solid var(--border-soft);
+            border-right: 3px solid var(--border);
+            transition: all 0.15s ease;
+            position: relative;
+        }
+        .trade-item.result-win { border-right-color: var(--win); }
+        .trade-item.result-loss { border-right-color: var(--loss); }
+        .trade-item.result-pending { border-right-color: var(--amber); }
+        .trade-item:hover {
+            border-color: var(--border);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+        }
+        .trade-item.result-win:hover { border-right-color: var(--win); }
+        .trade-item.result-loss:hover { border-right-color: var(--loss); }
+        .trade-item.result-pending:hover { border-right-color: var(--amber); }
+        .trade-item .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .trade-item .symbol {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+            font-size: 15px;
+            color: var(--amber-bright);
+            direction: ltr;
+            letter-spacing: 0.3px;
+        }
+        .trade-item .badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-size: 10.5px;
+            font-weight: 700;
+        }
+        .badge.loss {
+            background: var(--loss-soft);
+            color: var(--loss);
+        }
+        .badge.win {
+            background: var(--win-soft);
+            color: var(--win);
+        }
+        .badge.pending {
+            background: var(--amber-soft);
+            color: var(--amber-bright);
+        }
+
+        .trade-item .details {
+            font-size: 12px;
+            color: var(--text-dim);
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 8px 10px;
+            margin-top: 6px;
+        }
+        .trade-item .details span {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .trade-item .details .num {
+            font-family: 'JetBrains Mono', monospace;
+            direction: ltr;
+        }
+
+        .trade-item .checklist {
+            font-size: 11px;
+            margin-top: 12px;
+            padding: 10px 12px;
+            background: var(--panel-3);
+            border-radius: 9px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            border: 1px solid var(--border-soft);
+        }
+        .trade-item .checklist .chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+        .chip.checked {
+            background: var(--win-soft);
+            color: var(--win);
+        }
+        .chip.unchecked {
+            background: rgba(255, 255, 255, 0.03);
+            color: var(--text-faint);
+        }
+        .empty-msg {
+            color: var(--text-faint);
+            text-align: center;
+            padding: 40px 0;
+            font-size: 14px;
+        }
+        .pnl-num {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+            font-size: 13.5px;
+            direction: ltr;
+        }
+        .delete-trade {
+            position: absolute;
+            top: 14px;
+            left: 14px;
+            background: transparent;
+            border: none;
+            color: var(--text-faint);
+            width: auto;
+            margin: 0;
+            padding: 4px 6px;
+            font-size: 14px;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: all 0.15s ease;
+        }
+        .delete-trade:hover {
+            color: var(--loss);
+            background: var(--loss-soft);
+        }
+
+        .backup-hint {
+            font-size: 11.5px;
+            color: var(--text-faint);
+            text-align: center;
+            margin-top: 12px;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 480px) {
+            .checklist-card {
+                padding: 14px 12px 12px;
+                border-radius: 14px;
+            }
+            .check-item {
+                flex-wrap: wrap;
+                row-gap: 8px;
+            }
+            .status-toggle {
+                order: 0;
+            }
+            .check-icon {
+                order: 1;
+            }
+            .check-options {
+                order: 2;
+                margin-inline-start: auto;
+            }
+            .check-label {
+                flex: 1 1 100%;
+                order: 3;
+            }
+            .opt span {
+                padding: 6px 10px;
+                font-size: 11px;
+            }
+            .ticker {
+                grid-template-columns: repeat(3, 1fr);
+                row-gap: 14px;
+            }
+            .row {
+                grid-template-columns: 1fr;
+            }
+            .row-3 {
+                grid-template-columns: 1fr;
+            }
+            .trade-item .details {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="eyebrow">Backtest Journal</div>
+        <h2>📊 ژورنال بک‌تست</h2>
+
+        <div class="ticker" id="tickerStrip">
+            <div class="ticker-item">
+                <div class="ticker-value mono" id="tickerPnl">0.00%</div>
+                <div class="ticker-label">سود/زیان</div>
+            </div>
+            <div class="ticker-item">
+                <div class="ticker-value mono stat-positive" id="tickerWins">0</div>
+                <div class="ticker-label">تی پی</div>
+            </div>
+            <div class="ticker-item">
+                <div class="ticker-value mono stat-negative" id="tickerLosses">0</div>
+                <div class="ticker-label">استاپ</div>
+            </div>
+            <div class="ticker-item">
+                <div class="ticker-value mono" id="tickerPending">0</div>
+                <div class="ticker-label">در انتظار</div>
+            </div>
+            <div class="ticker-item">
+                <div class="ticker-value mono" id="tickerWinRate">0.0%</div>
+                <div class="ticker-label">نرخ برد</div>
+            </div>
+        </div>
+
+        <div class="section-title">تصاویر معامله</div>
+        <div class="image-box">
+            <label for="beforePasteZone">📸 تصویر قبل از معامله</label>
+            <div id="beforePasteZone" class="paste-zone" tabindex="0" role="button" aria-label="جای‌گذاری تصویر قبل از معامله">
+                <span class="paste-zone-text">کلیک کنید و Ctrl+V بزنید یا تصویر را اینجا رها کنید</span>
+                <button type="button" id="beforeClearBtn" class="clear-image-btn" style="display:none" title="حذف تصویر" aria-label="حذف تصویر">✕</button>
+            </div>
+            <div class="image-actions">
+                <button type="button" class="image-action-btn" id="beforeFileBtn">📁 انتخاب فایل</button>
+                <button type="button" class="image-action-btn" id="beforeClipboardBtn">📋 جای‌گذاری از کلیپ‌بورد</button>
+            </div>
+            <input type="file" id="beforeFileInput" accept="image/*" class="visually-hidden" tabindex="-1">
+            <img id="beforePreview" class="image-preview">
+        </div>
+        <div class="image-box">
+            <label for="afterPasteZone">📸 تصویر نتیجه معامله</label>
+            <div id="afterPasteZone" class="paste-zone" tabindex="0" role="button" aria-label="جای‌گذاری تصویر نتیجه معامله">
+                <span class="paste-zone-text">کلیک کنید و Ctrl+V بزنید یا تصویر را اینجا رها کنید</span>
+                <button type="button" id="afterClearBtn" class="clear-image-btn" style="display:none" title="حذف تصویر" aria-label="حذف تصویر">✕</button>
+            </div>
+            <div class="image-actions">
+                <button type="button" class="image-action-btn" id="afterFileBtn">📁 انتخاب فایل</button>
+                <button type="button" class="image-action-btn" id="afterClipboardBtn">📋 جای‌گذاری از کلیپ‌بورد</button>
+            </div>
+            <input type="file" id="afterFileInput" accept="image/*" class="visually-hidden" tabindex="-1">
+            <img id="afterPreview" class="image-preview">
+        </div>
+
+        <div class="row">
+            <div>
+                <label for="symbol">نماد</label>
+                <select id="symbol">
+                    <option>BTC</option>
+                    <option>ETH</option>
+                    <option>XRP</option>
+                    <option>ADA</option>
+                    <option>BNB</option>
+                    <option>SOL</option>
+                    <option>DOGE</option>
+                    <option>AVAX</option>
+                    <option>XAUT</option>
+                    <option selected>EUR</option>
+                </select>
+            </div>
+            <div>
+                <label for="timeframe">تایم فریم</label>
+                <select id="timeframe">
+                    <option>4H</option>
+                    <option>1H</option>
+                    <option>30M</option>
+                    <option selected>15M</option>
+                    <option>5M</option>
+                    <option>1M</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="row-3">
+            <div>
+                <label for="tradeDate">تاریخ</label>
+                <input type="date" id="tradeDate">
+            </div>
+            <div>
+                <label for="tradeTime">ساعت</label>
+                <input type="time" id="tradeTime" step="60">
+            </div>
+            <div>
+                <label for="session">سشن</label>
+                <select id="session">
+                    <option value="سیدنی (00:30-09:30)">سیدنی (00:30-09:30)</option>
+                    <option value="توکیو (03:30-12:30)">توکیو (03:30-12:30)</option>
+                    <option value="لندن (10:30-19:30)">لندن (10:30-19:30)</option>
+                    <option value="نیویورک (16:30-01:30)">نیویورک (16:30-01:30)</option>
+                </select>
+            </div>
+        </div>
+
+        <label for="tradeType">جهت معامله</label>
+        <select id="tradeType">
+            <option>لانگ 🟢</option>
+            <option>شورت 🔴</option>
+        </select>
+
+        <div class="checklist-card">
+            <div class="checklist-card-header">
+                <div class="checklist-title-wrap">
+                    <span class="checklist-status-dot" aria-hidden="true"></span>
+                    <h3 class="checklist-title">چک‌لیست ورود</h3>
+                </div>
+                <p class="checklist-subtitle">وضعیت موارد ورود خود را بررسی و ثبت کنید</p>
+            </div>
+
+            <div class="checklist-grid">
+                <label class="check-item">
+                    <span class="status-toggle" aria-hidden="true"></span>
+                    <span class="check-label">آیا قیمت در روند و مسیر معامله‌ام هست</span>
+                    <span class="check-icon icon-blue" aria-hidden="true">📈</span>
+                    <span class="check-options">
+                        <span class="opt opt-yes"><input type="radio" name="c1" id="c1y"><span>بله</span></span>
+                        <span class="opt opt-no"><input type="radio" name="c1" id="c1n"><span>خیر</span></span>
+                    </span>
+                </label>
+                <label class="check-item">
+                    <span class="status-toggle" aria-hidden="true"></span>
+                    <span class="check-label">ویژگی اوردربلاک CH + BOS</span>
+                    <span class="check-icon icon-purple" aria-hidden="true">🎯</span>
+                    <span class="check-options">
+                        <span class="opt opt-yes"><input type="radio" name="c2" id="c2y"><span>بله</span></span>
+                        <span class="opt opt-no"><input type="radio" name="c2" id="c2n"><span>خیر</span></span>
+                    </span>
+                </label>
+                <label class="check-item">
+                    <span class="status-toggle" aria-hidden="true"></span>
+                    <span class="check-label">بعد تشکیل اوردر بلاک قیمت شارپ رفته بالا</span>
+                    <span class="check-icon icon-yellow" aria-hidden="true">💥</span>
+                    <span class="check-options">
+                        <span class="opt opt-yes"><input type="radio" name="c3" id="c3y"><span>بله</span></span>
+                        <span class="opt opt-no"><input type="radio" name="c3" id="c3n"><span>خیر</span></span>
+                    </span>
+                </label>
+                <label class="check-item">
+                    <span class="status-toggle" aria-hidden="true"></span>
+                    <span class="check-label">اوردربلاک تست شده — دفعه اول</span>
+                    <span class="check-icon icon-teal" aria-hidden="true">🔄</span>
+                    <span class="check-options">
+                        <span class="opt opt-yes"><input type="radio" name="c4" id="c4y"><span>بله</span></span>
+                        <span class="opt opt-no"><input type="radio" name="c4" id="c4n"><span>خیر</span></span>
+                    </span>
+                </label>
+                <label class="check-item">
+                    <span class="status-toggle" aria-hidden="true"></span>
+                    <span class="check-label">اوردربلاک تست شده — دفعه دوم</span>
+                    <span class="check-icon icon-teal" aria-hidden="true">🔁</span>
+                    <span class="check-options">
+                        <span class="opt opt-yes"><input type="radio" name="c7" id="c7y"><span>بله</span></span>
+                        <span class="opt opt-no"><input type="radio" name="c7" id="c7n"><span>خیر</span></span>
+                    </span>
+                </label>
+                <label class="check-item">
+                    <span class="status-toggle" aria-hidden="true"></span>
+                    <span class="check-label">اوردربلاک FVG</span>
+                    <span class="check-icon icon-pink" aria-hidden="true">📐</span>
+                    <span class="check-options">
+                        <span class="opt opt-yes"><input type="radio" name="c8" id="c8y"><span>بله</span></span>
+                        <span class="opt opt-no"><input type="radio" name="c8" id="c8n"><span>خیر</span></span>
+                    </span>
+                </label>
+                <label class="check-item">
+                    <span class="status-toggle" aria-hidden="true"></span>
+                    <span class="check-label">اوردر بلاک سویپ شده</span>
+                    <span class="check-icon icon-blue" aria-hidden="true">💧</span>
+                    <span class="check-options">
+                        <span class="opt opt-yes"><input type="radio" name="c5" id="c5y"><span>بله</span></span>
+                        <span class="opt opt-no"><input type="radio" name="c5" id="c5n"><span>خیر</span></span>
+                    </span>
+                </label>
+                <label class="check-item">
+                    <span class="status-toggle" aria-hidden="true"></span>
+                    <span class="check-label">تی پی جای درسته</span>
+                    <span class="check-icon icon-purple" aria-hidden="true">🎯</span>
+                    <span class="check-options">
+                        <span class="opt opt-yes"><input type="radio" name="c6" id="c6y"><span>بله</span></span>
+                        <span class="opt opt-no"><input type="radio" name="c6" id="c6n"><span>خیر</span></span>
+                    </span>
+                </label>
+            </div>
+
+            <div id="evidenceCount" class="checklist-evidence">تعداد ادله انتخاب شده: ۰</div>
+
+            <div class="checklist-riskreward">
+                <label for="riskReward">ریسک به ریوارد</label>
+                <input id="riskReward" placeholder="مثلاً 1:2" value="1:2">
+            </div>
+        </div>
+
+        <div class="section-title">نتیجه معامله</div>
+        <div class="result-group" role="radiogroup" aria-label="نتیجه معامله">
+            <label class="result-item">
+                <span class="emoji">🛑</span>
+                <span class="label">استاپ</span>
+                <input class="radio" type="radio" name="result" id="resultStop">
+            </label>
+            <label class="result-item">
+                <span class="emoji">🏆</span>
+                <span class="label">تی‌پی</span>
+                <input class="radio" type="radio" name="result" id="resultTp">
+            </label>
+        </div>
+
+        <button class="btn-primary" id="saveBtn">➕ ثبت معامله (ریسک ۱٪)</button>
+
+        <div class="btn-row" style="margin-top:14px;">
+            <button class="btn-secondary" id="showBtn">📂 بروزرسانی</button>
+            <button class="btn-secondary" id="exportBtn">⬇️ خروجی JSON</button>
+        </div>
+        <div class="btn-row">
+            <button class="btn-secondary" id="importBtn">⬆️ ورودی JSON</button>
+            <button class="btn-danger" id="clearBtn">🗑️ حذف همه</button>
+        </div>
+        <input type="file" id="importFile" accept="application/json" style="display:none">
+        <div class="backup-hint">داده‌ها فقط روی همین مرورگر ذخیره می‌شوند — برای جابه‌جایی بین دستگاه‌ها از «خروجی JSON» بکاپ بگیرید.</div>
+
+        <div class="trade-list" id="tradeList">
+            <div class="empty-msg">📭 هنوز معامله‌ای ثبت نشده</div>
+        </div>
+    </div>
+
+    <div class="lightbox-overlay" id="lightboxOverlay">
+        <button type="button" class="lightbox-close" id="lightboxClose" aria-label="بستن">✕</button>
+        <img id="lightboxImg" src="" alt="نمایش بزرگ تصویر">
+    </div>
+
+    <script>
+        (function() {
+            // ---------- تنظیم تاریخ و ساعت امروز ----------
+            const dateInput = document.getElementById('tradeDate');
+            const timeInput = document.getElementById('tradeTime');
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            dateInput.value = `${year}-${month}-${day}`;
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            timeInput.value = `${hours}:${minutes}`;
+
+            // ---------- عناصر ----------
+            const symbol = document.getElementById('symbol');
+            const timeframe = document.getElementById('timeframe');
+            const session = document.getElementById('session');
+            const tradeType = document.getElementById('tradeType');
+            const riskReward = document.getElementById('riskReward');
+
+            const evidenceCount = document.getElementById('evidenceCount');
+            const cYes = ['c1y','c2y','c3y','c4y','c7y','c8y','c5y','c6y'].map(id => document.getElementById(id));
+
+            const resultStop = document.getElementById('resultStop');
+            const resultTp = document.getElementById('resultTp');
+
+            const saveBtn = document.getElementById('saveBtn');
+            const showBtn = document.getElementById('showBtn');
+            const clearBtn = document.getElementById('clearBtn');
+            const exportBtn = document.getElementById('exportBtn');
+            const importBtn = document.getElementById('importBtn');
+            const importFile = document.getElementById('importFile');
+            const tradeListDiv = document.getElementById('tradeList');
+            const tickerPnl = document.getElementById('tickerPnl');
+            const tickerWins = document.getElementById('tickerWins');
+            const tickerLosses = document.getElementById('tickerLosses');
+            const tickerPending = document.getElementById('tickerPending');
+            const tickerWinRate = document.getElementById('tickerWinRate');
+            const beforePasteZone = document.getElementById('beforePasteZone');
+            const afterPasteZone = document.getElementById('afterPasteZone');
+            const beforeClearBtn = document.getElementById('beforeClearBtn');
+            const afterClearBtn = document.getElementById('afterClearBtn');
+            const beforePreview = document.getElementById('beforePreview');
+            const afterPreview = document.getElementById('afterPreview');
+            const beforeFileInput = document.getElementById('beforeFileInput');
+            const afterFileInput = document.getElementById('afterFileInput');
+            const beforeFileBtn = document.getElementById('beforeFileBtn');
+            const afterFileBtn = document.getElementById('afterFileBtn');
+            const beforeClipboardBtn = document.getElementById('beforeClipboardBtn');
+            const afterClipboardBtn = document.getElementById('afterClipboardBtn');
+            const lightboxOverlay = document.getElementById('lightboxOverlay');
+            const lightboxImg = document.getElementById('lightboxImg');
+            const lightboxClose = document.getElementById('lightboxClose');
+
+            function openLightbox(src) {
+                lightboxImg.src = src;
+                lightboxOverlay.classList.add('open');
+            }
+            function closeLightbox() {
+                lightboxOverlay.classList.remove('open');
+                lightboxImg.src = '';
+            }
+            lightboxOverlay.addEventListener('click', e => {
+                if (e.target === lightboxOverlay) closeLightbox();
+            });
+            lightboxClose.addEventListener('click', closeLightbox);
+            document.addEventListener('keydown', e => {
+                if (e.key === 'Escape') closeLightbox();
+            });
+
+            const DEFAULT_ZONE_TEXT = 'کلیک کنید و Ctrl+V بزنید یا تصویر را اینجا رها کنید';
+            const FILLED_ZONE_TEXT = '✅ تصویر جای‌گذاری شد — برای تعویض دوباره Ctrl+V بزنید یا از دکمه‌ها استفاده کنید';
+
+            function setupImageBox(zone, preview, clearBtn, fileInput, fileBtn, clipboardBtn) {
+                const textEl = zone.querySelector('.paste-zone-text');
+
+                function loadImageFromFile(file) {
+                    if (!file || !file.type || !file.type.startsWith('image/')) return;
+                    const reader = new FileReader();
+                    reader.onload = e => {
+                        const originalDataUrl = e.target.result;
+                        const img = new Image();
+                        img.onload = () => {
+                            // فشرده‌سازی سبک تصویر برای صرفه‌جویی در فضای ذخیره‌سازی مرورگر
+                            // (ظاهر و عملکرد پیش‌نمایش، لایت‌باکس، خروجی/ورودی JSON دقیقاً مثل قبل باقی می‌ماند)
+                            const MAX_DIM = 1280;
+                            let width = img.naturalWidth || img.width;
+                            let height = img.naturalHeight || img.height;
+                            let finalDataUrl = originalDataUrl;
+                            try {
+                                if (width > 0 && height > 0) {
+                                    if (width > MAX_DIM || height > MAX_DIM) {
+                                        if (width > height) {
+                                            height = Math.round(height * (MAX_DIM / width));
+                                            width = MAX_DIM;
+                                        } else {
+                                            width = Math.round(width * (MAX_DIM / height));
+                                            height = MAX_DIM;
+                                        }
+                                    }
+                                    const canvas = document.createElement('canvas');
+                                    canvas.width = width;
+                                    canvas.height = height;
+                                    const ctx = canvas.getContext('2d');
+                                    ctx.fillStyle = '#ffffff';
+                                    ctx.fillRect(0, 0, width, height);
+                                    ctx.drawImage(img, 0, 0, width, height);
+                                    finalDataUrl = canvas.toDataURL('image/jpeg', 0.82);
+                                }
+                            } catch (err) {
+                                finalDataUrl = originalDataUrl;
+                            }
+                            preview.src = finalDataUrl;
+                            preview.style.display = 'block';
+                            textEl.textContent = FILLED_ZONE_TEXT;
+                            zone.classList.add('has-image');
+                            clearBtn.style.display = 'flex';
+                        };
+                        img.onerror = () => {
+                            preview.src = originalDataUrl;
+                            preview.style.display = 'block';
+                            textEl.textContent = FILLED_ZONE_TEXT;
+                            zone.classList.add('has-image');
+                            clearBtn.style.display = 'flex';
+                        };
+                        img.src = originalDataUrl;
+                    };
+                    reader.readAsDataURL(file);
+                }
+
+                function loadImageFromBlob(blob) {
+                    loadImageFromFile(blob);
+                }
+
+                // روش ۲: جای‌گذاری با Ctrl+V بعد از فوکوس روی کادر
+                zone.addEventListener('paste', e => {
+                    e.preventDefault();
+                    const items = e.clipboardData && e.clipboardData.items;
+                    if (!items) return;
+                    for (const item of items) {
+                        if (item.type && item.type.startsWith('image/')) {
+                            loadImageFromFile(item.getAsFile());
+                            break;
+                        }
+                    }
+                });
+
+                zone.addEventListener('click', () => zone.focus());
+
+                zone.addEventListener('dragover', e => {
+                    e.preventDefault();
+                    zone.classList.add('drag-over');
+                });
+                zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+                zone.addEventListener('drop', e => {
+                    e.preventDefault();
+                    zone.classList.remove('drag-over');
+                    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+                        loadImageFromFile(e.dataTransfer.files[0]);
+                    }
+                });
+
+                // روش ۱: انتخاب دستی فایل از سیستم
+                fileBtn.addEventListener('click', () => fileInput.click());
+                fileInput.addEventListener('change', () => {
+                    if (fileInput.files && fileInput.files[0]) loadImageFromFile(fileInput.files[0]);
+                    fileInput.value = '';
+                });
+
+                // روش ۳: خواندن مستقیم تصویر از کلیپ‌بورد سیستم با یک کلیک
+                clipboardBtn.addEventListener('click', async () => {
+                    if (!navigator.clipboard || !navigator.clipboard.read) {
+                        alert('مرورگر شما از خواندن مستقیم کلیپ‌بورد پشتیبانی نمی‌کند. لطفاً روی کادر کلیک کنید و Ctrl+V بزنید.');
+                        return;
+                    }
+                    const originalLabel = clipboardBtn.textContent;
+                    try {
+                        clipboardBtn.disabled = true;
+                        clipboardBtn.textContent = '⏳ در حال دریافت...';
+                        const clipboardItems = await navigator.clipboard.read();
+                        let found = false;
+                        for (const clipboardItem of clipboardItems) {
+                            const imageType = clipboardItem.types.find(t => t.startsWith('image/'));
+                            if (imageType) {
+                                const blob = await clipboardItem.getType(imageType);
+                                loadImageFromBlob(blob);
+                                found = true;
+                                break;
+                            }
+                        }
+                        if (!found) {
+                            alert('تصویری در کلیپ‌بورد پیدا نشد. ابتدا یک تصویر کپی کنید.');
+                        }
+                    } catch (err) {
+                        alert('دسترسی به کلیپ‌بورد امکان‌پذیر نشد. ممکن است نیاز به اجازه دسترسی باشد یا تصویری کپی نشده باشد.');
+                    } finally {
+                        clipboardBtn.disabled = false;
+                        clipboardBtn.textContent = originalLabel;
+                    }
+                });
+
+                clearBtn.addEventListener('click', e => {
+                    e.stopPropagation();
+                    preview.src = '';
+                    preview.style.display = 'none';
+                    textEl.textContent = DEFAULT_ZONE_TEXT;
+                    zone.classList.remove('has-image');
+                    clearBtn.style.display = 'none';
+                });
+
+                return { reset: () => { if (clearBtn.style.display !== 'none') clearBtn.click(); } };
+            }
+
+            const beforeZoneCtrl = setupImageBox(beforePasteZone, beforePreview, beforeClearBtn, beforeFileInput, beforeFileBtn, beforeClipboardBtn);
+            const afterZoneCtrl = setupImageBox(afterPasteZone, afterPreview, afterClearBtn, afterFileInput, afterFileBtn, afterClipboardBtn);
+
+            const STORAGE_KEY = 'tradingJournalTrades'; // کلید قدیمی localStorage (فقط برای مهاجرت یک‌باره داده‌های قبلی)
+            const DB_NAME = 'tradingJournalDB';
+            const DB_VERSION = 1;
+            const STORE_NAME = 'trades';
+
+            // ---------- لایه ذخیره‌سازی (IndexedDB) ----------
+            let dbPromise = null;
+            function openDB() {
+                if (dbPromise) return dbPromise;
+                dbPromise = new Promise((resolve, reject) => {
+                    if (!window.indexedDB) {
+                        reject(new Error('IndexedDB پشتیبانی نمی‌شود'));
+                        return;
+                    }
+                    const request = indexedDB.open(DB_NAME, DB_VERSION);
+                    request.onupgradeneeded = event => {
+                        const db = event.target.result;
+                        if (!db.objectStoreNames.contains(STORE_NAME)) {
+                            db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+                        }
+                    };
+                    request.onsuccess = () => resolve(request.result);
+                    request.onerror = () => reject(request.error);
+                });
+                return dbPromise;
+            }
+
+            // ---------- توابع ----------
+            async function getTrades() {
+                try {
+                    const db = await openDB();
+                    return await new Promise((resolve, reject) => {
+                        const tx = db.transaction(STORE_NAME, 'readonly');
+                        const store = tx.objectStore(STORE_NAME);
+                        const req = store.getAll();
+                        req.onsuccess = () => resolve(req.result || []);
+                        req.onerror = () => reject(req.error);
+                    });
+                } catch {
+                    return [];
+                }
+            }
+
+            async function saveTrades(trades) {
+                try {
+                    const db = await openDB();
+                    await new Promise((resolve, reject) => {
+                        const tx = db.transaction(STORE_NAME, 'readwrite');
+                        const store = tx.objectStore(STORE_NAME);
+                        store.clear();
+                        trades.forEach(t => store.put(t));
+                        tx.oncomplete = () => resolve();
+                        tx.onerror = () => reject(tx.error);
+                    });
+                    return true;
+                } catch (err) {
+                    alert('فضای ذخیره‌سازی مرورگر پر شده است. لطفاً از دکمه «⬇️ خروجی JSON» برای پشتیبان‌گیری استفاده کنید و سپس چند معامله قدیمی را حذف کنید تا فضای بیشتری آزاد شود.');
+                    return false;
+                }
+            }
+
+            async function clearAllTrades() {
+                try {
+                    const db = await openDB();
+                    await new Promise((resolve, reject) => {
+                        const tx = db.transaction(STORE_NAME, 'readwrite');
+                        tx.objectStore(STORE_NAME).clear();
+                        tx.oncomplete = () => resolve();
+                        tx.onerror = () => reject(tx.error);
+                    });
+                    return true;
+                } catch {
+                    return false;
+                }
+            }
+
+            // مهاجرت یک‌باره داده‌های قدیمی از localStorage به IndexedDB (بدون از دست رفتن معاملات قبلی)
+            async function migrateFromLocalStorageIfNeeded() {
+                try {
+                    const alreadyInIndexedDB = await getTrades();
+                    if (alreadyInIndexedDB.length > 0) return;
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (!raw) return;
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        await saveTrades(parsed);
+                        localStorage.removeItem(STORAGE_KEY);
+                    }
+                } catch {
+                    // مهاجرت best-effort است؛ در صورت خطا چیزی حذف نمی‌شود
+                }
+            }
+
+            function updateEvidenceCount() {
+                const count = cYes.filter(c => c.checked).length;
+                evidenceCount.textContent = `تعداد ادله انتخاب شده: ${count} از ۵`;
+            }
+
+            cYes.forEach(c => c.addEventListener('change', updateEvidenceCount));
+
+            function getChecklistItems() {
+                return [
+                    { checked: document.getElementById('c1y').checked, label: 'روند و مسیر معامله', emoji: '📈' },
+                    { checked: document.getElementById('c2y').checked, label: 'ویژگی اوردربلاک CH + BOS', emoji: '🎯' },
+                    { checked: document.getElementById('c3y').checked, label: 'حرکت شارپ بعد از اوردر بلاک', emoji: '💥' },
+                    { checked: document.getElementById('c4y').checked, label: 'تست اوردربلاک - دفعه اول', emoji: '🔄' },
+                    { checked: document.getElementById('c7y').checked, label: 'تست اوردربلاک - دفعه دوم', emoji: '🔁' },
+                    { checked: document.getElementById('c8y').checked, label: 'اوردربلاک FVG', emoji: '📐' },
+                    { checked: document.getElementById('c5y').checked, label: 'سویپ اوردر بلاک', emoji: '💧' },
+                    { checked: document.getElementById('c6y').checked, label: 'تی پی جای درسته', emoji: '🎯' }
+                ];
+            }
+
+            function getResult() {
+                if (resultStop.checked) return 'استاپ';
+                if (resultTp.checked) return 'تی پی';
+                return 'در انتظار';
+            }
+
+            function calculatePnL(riskRewardStr, result) {
+                const match = riskRewardStr.match(/(\d+\.?\d*)$/);
+                let reward = 1;
+                if (match) {
+                    reward = parseFloat(match[1]);
+                    if (isNaN(reward) || reward <= 0) reward = 1;
+                }
+                const riskPercent = 1;
+                if (result === 'تی پی') return +(riskPercent * reward).toFixed(2);
+                else if (result === 'استاپ') return -riskPercent;
+                else return 0;
+            }
+
+            function calculateStats(trades) {
+                let totalPnL = 0;
+                let wins = 0,
+                    losses = 0,
+                    pending = 0;
+                trades.forEach(t => {
+                    const pnl = t.pnl || 0;
+                    totalPnL += pnl;
+                    if (t.result === 'تی پی') wins++;
+                    else if (t.result === 'استاپ') losses++;
+                    else pending++;
+                });
+                const totalClosed = wins + losses;
+                const winRate = totalClosed > 0 ? (wins / totalClosed * 100) : 0;
+                return { totalPnL, wins, losses, pending, winRate, totalTrades: trades.length };
+            }
+
+            function updateTicker(trades) {
+                const stats = calculateStats(trades);
+                tickerPnl.textContent = `${stats.totalPnL > 0 ? '+' : ''}${stats.totalPnL.toFixed(2)}%`;
+                tickerPnl.classList.toggle('stat-positive', stats.totalPnL > 0);
+                tickerPnl.classList.toggle('stat-negative', stats.totalPnL < 0);
+                tickerWins.textContent = stats.wins;
+                tickerLosses.textContent = stats.losses;
+                tickerPending.textContent = stats.pending;
+                tickerWinRate.textContent = `${stats.winRate.toFixed(1)}%`;
+            }
+
+            function renderTrades(trades) {
+                updateTicker(trades);
+
+                if (!trades || trades.length === 0) {
+                    tradeListDiv.innerHTML = `<div class="empty-msg">📭 هنوز معامله‌ای ثبت نشده</div>`;
+                    return;
+                }
+
+                const reversed = [...trades].reverse();
+                let html = '';
+                reversed.forEach(t => {
+                    const result = t.result || 'در انتظار';
+                    let badgeClass = 'badge pending';
+                    let badgeText = '⏳ در انتظار';
+                    let resultClass = 'result-pending';
+                    if (result === 'استاپ') { badgeClass = 'badge loss';
+                        badgeText = '❌ استاپ'; resultClass = 'result-loss'; } else if (result === 'تی پی') { badgeClass = 'badge win';
+                        badgeText = '✅ تی پی'; resultClass = 'result-win'; }
+
+                    let checklistHtml = '';
+                    if (t.checklistItems && Array.isArray(t.checklistItems)) {
+                        checklistHtml = t.checklistItems.map(item => {
+                            const cls = item.checked ? 'chip checked' : 'chip unchecked';
+                            const icon = item.checked ? '✓' : '✗';
+                            return `<span class="${cls}">${icon} ${item.label}</span>`;
+                        }).join('');
+                    } else {
+                        checklistHtml = '<span class="chip unchecked">✗ چک لیست ثبت نشده</span>';
+                    }
+
+                    const pnl = t.pnl || 0;
+                    const pnlColor = pnl > 0 ? 'var(--win)' : (pnl < 0 ? 'var(--loss)' : 'var(--amber-bright)');
+                    const pnlSign = pnl > 0 ? '+' : '';
+
+                    // تاریخ و ساعت را با هم نمایش می‌دهیم
+                    let dateTimeStr = t.date || 'بدون تاریخ';
+                    if (t.time) {
+                        dateTimeStr += ` ${t.time}`;
+                    }
+
+                    const hasBefore = !!t.beforeImage;
+                    const hasAfter = !!t.afterImage;
+                    let imagesHtml = '';
+                    if (hasBefore || hasAfter) {
+                        const gridClass = (hasBefore && hasAfter) ? 'trade-images' : 'trade-images single';
+                        imagesHtml = `<div class="${gridClass}">`;
+                        if (hasBefore) {
+                            imagesHtml += `
+                                <div class="trade-image-item">
+                                    <span class="img-label">📸 قبل معامله</span>
+                                    <img src="${t.beforeImage}" class="trade-journal-img" alt="قبل معامله">
+                                </div>`;
+                        }
+                        if (hasAfter) {
+                            imagesHtml += `
+                                <div class="trade-image-item">
+                                    <span class="img-label">📸 بعد معامله</span>
+                                    <img src="${t.afterImage}" class="trade-journal-img" alt="نتیجه معامله">
+                                </div>`;
+                        }
+                        imagesHtml += `</div>`;
+                    }
+
+                    html += `
+                        <div class="trade-item ${resultClass}">
+                            <button class="delete-trade" data-id="${t.id}" title="حذف این معامله" aria-label="حذف این معامله">🗑️</button>
+                            <div class="header">
+                                <span class="symbol">${t.symbol || 'نامشخص'}</span>
+                                <span>
+                                    <span class="${badgeClass}">${badgeText}</span>
+                                    <span class="pnl-num" style="margin-right:8px;color:${pnlColor};">
+                                        ${pnlSign}${pnl}%
+                                    </span>
+                                </span>
+                            </div>
+                            <div class="details">
+                                <span>⏱️ ${t.timeframe || ''}</span>
+                                <span class="num">📅 ${dateTimeStr}</span>
+                                <span>🌍 ${t.session || ''}</span>
+                                <span>📈 ${t.tradeType || ''}</span>
+                                <span class="num">⚖️ RR ${t.riskReward || '1:2'}</span>
+                                <span>🎯 ${t.result || 'در انتظار'}</span>
+                            </div>
+                            <div class="checklist">
+                                ${checklistHtml}
+                            </div>
+                            ${imagesHtml}
+                        </div>
+                    `;
+                });
+                tradeListDiv.innerHTML = html;
+
+                document.querySelectorAll('.delete-trade').forEach(btn => {
+                    btn.addEventListener('click', async function() {
+                        const id = Number(this.getAttribute('data-id'));
+                        const remaining = (await getTrades()).filter(t => t.id !== id);
+                        await saveTrades(remaining);
+                        renderTrades(remaining);
+                    });
+                });
+
+                document.querySelectorAll('.trade-journal-img').forEach(img => {
+                    img.addEventListener('click', function() {
+                        openLightbox(this.src);
+                    });
+                });
+            }
+
+            async function loadAndDisplay() {
+                const trades = await getTrades();
+                renderTrades(trades);
+            }
+
+            // ---------- ثبت معامله ----------
+            async function saveTrade() {
+                const checklistItems = getChecklistItems().map(item => ({
+                    label: item.label,
+                    emoji: item.emoji,
+                    checked: item.checked
+                }));
+
+                const result = getResult();
+                const riskRewardStr = riskReward.value.trim() || '1:2';
+                const pnl = calculatePnL(riskRewardStr, result);
+
+                const trade = {
+                    id: Date.now(),
+                    symbol: symbol.value.trim() || 'نامشخص',
+                    timeframe: timeframe.value,
+                    date: dateInput.value || 'بدون تاریخ',
+                    time: timeInput.value || '',
+                    session: session.value,
+                    tradeType: tradeType.value,
+                    riskReward: riskRewardStr,
+                    checklistItems: checklistItems,
+                    beforeImage: beforePreview.src || '',
+                    afterImage: afterPreview.src || '',
+                    result: result,
+                    pnl: pnl,
+                    timestamp: new Date().toISOString()
+                };
+
+                const trades = await getTrades();
+                trades.push(trade);
+                await saveTrades(trades);
+                renderTrades(trades);
+                resetForm();
+            }
+
+            function resetForm() {
+                symbol.selectedIndex = 0;
+                riskReward.value = '1:2';
+                document.querySelectorAll('input[type="radio"]').forEach(r => r.checked = false);
+                beforeZoneCtrl.reset();
+                afterZoneCtrl.reset();
+                evidenceCount.textContent = 'تعداد ادله انتخاب شده: ۰';
+            }
+
+            // ---------- خروجی/ورودی JSON ----------
+            async function exportTrades() {
+                const trades = await getTrades();
+                const blob = new Blob([JSON.stringify(trades, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                const stamp = new Date().toISOString().slice(0, 10);
+                a.href = url;
+                a.download = `trading-journal-backup-${stamp}.json`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                URL.revokeObjectURL(url);
+            }
+
+            function importTrades(file) {
+                const reader = new FileReader();
+                reader.onload = async function(e) {
+                    try {
+                        const imported = JSON.parse(e.target.result);
+                        if (!Array.isArray(imported)) throw new Error('invalid format');
+                        const existing = await getTrades();
+                        const merged = existing.concat(imported);
+                        await saveTrades(merged);
+                        renderTrades(merged);
+                        alert('✅ معاملات با موفقیت وارد شد.');
+                    } catch {
+                        alert('❌ فایل معتبر نیست.');
+                    }
+                };
+                reader.readAsText(file);
+            }
+
+            // ---------- رویدادها ----------
+            saveBtn.addEventListener('click', saveTrade);
+            showBtn.addEventListener('click', loadAndDisplay);
+            exportBtn.addEventListener('click', exportTrades);
+            importBtn.addEventListener('click', () => importFile.click());
+            importFile.addEventListener('change', function() {
+                if (this.files && this.files[0]) importTrades(this.files[0]);
+                this.value = '';
+            });
+
+            clearBtn.addEventListener('click', async function() {
+                if (confirm('همه معاملات حذف شوند؟')) {
+                    await clearAllTrades();
+                    localStorage.removeItem(STORAGE_KEY);
+                    renderTrades([]);
+                }
+            });
+
+            (async () => {
+                await migrateFromLocalStorageIfNeeded();
+                await loadAndDisplay();
+            })();
+        })();
+    </script>
+</body>
+</html>
